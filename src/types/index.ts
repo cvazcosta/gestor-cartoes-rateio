@@ -32,6 +32,21 @@ export interface Card {
 }
 
 /**
+ * Compra lançada em um cartão e atribuída a uma pessoa do rateio.
+ */
+export interface Purchase {
+  id: string;
+  descricao: string;
+  cardId: string;
+  personId: string;
+  /** Data da compra no formato YYYY-MM-DD */
+  dataCompra: string;
+  valorTotal: number;
+  /** Quantidade de parcelas (1 = à vista) */
+  parcelas: number;
+}
+
+/**
  * Estrutura base do documento persistido em localStorage / JSON.
  */
 export interface AppStorageData {
@@ -40,4 +55,5 @@ export interface AppStorageData {
   selectedPeriod: MonthYear;
   people: Person[];
   cards: Card[];
+  purchases: Purchase[];
 }

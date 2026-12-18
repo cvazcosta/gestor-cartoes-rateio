@@ -2,8 +2,9 @@ import {
   CURRENT_SCHEMA_VERSION,
   sanitizeCard,
   sanitizePerson,
+  sanitizePurchase,
 } from './localStorage';
-import type { AppStorageData, Card, MonthYear, Person } from '../types';
+import type { AppStorageData, Card, MonthYear, Person, Purchase } from '../types';
 
 export const BACKUP_APP_ID = 'gestor-cartoes-rateio';
 export const CURRENT_BACKUP_VERSION = 1;
@@ -52,6 +53,7 @@ export function createBackupPayload(
       selectedPeriod: data.selectedPeriod,
       people: data.people,
       cards: data.cards,
+      purchases: data.purchases,
     },
   };
 }
@@ -187,6 +189,26 @@ export function parseBackupJson(raw: string): BackupParseResult {
     people.push(person);
   }
 
+  const purchases: Purchase[] = [];
+  if (dataRecord.purchases !== undefined) {
+    if (!Array.isArray(dataRecord.purchases)) {
+      return {
+        ok: false,
+        error: 'Lista "purchases" inválida no backup.',
+      };
+    }
+    for (let i = 0; i < dataRecord.purchases.length; i += 1) {
+      const purchase = sanitizePurchase(dataRecord.purchases[i]);
+      if (!purchase) {
+        return {
+          ok: false,
+          error: `Registro de lançamento inválido na posição ${i + 1} do backup.`,
+        };
+      }
+      purchases.push(purchase);
+    }
+  }
+
   const updatedAt =
     typeof dataRecord.updatedAt === 'string' && dataRecord.updatedAt.trim()
       ? dataRecord.updatedAt
@@ -204,6 +226,7 @@ export function parseBackupJson(raw: string): BackupParseResult {
         selectedPeriod: dataRecord.selectedPeriod,
         cards,
         people,
+        purchases,
       },
     },
   };

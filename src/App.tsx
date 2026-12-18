@@ -9,14 +9,24 @@ import {
 import {
   addCardToData,
   addPersonToData,
+  addPurchaseToData,
   loadStorageData,
   removeCardFromData,
   removePersonFromData,
+  removePurchaseFromData,
   saveStorageData,
   updateCardInData,
   updatePersonInData,
+  updatePurchaseInData,
 } from './storage';
-import type { AppStorageData, Card, MonthYear, Person, TabId } from './types';
+import type {
+  AppStorageData,
+  Card,
+  MonthYear,
+  Person,
+  Purchase,
+  TabId,
+} from './types';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('summary');
@@ -57,6 +67,18 @@ export function App() {
     setStorageData((prev) => removePersonFromData(prev, personId));
   };
 
+  const handleAddPurchase = (input: Omit<Purchase, 'id'>) => {
+    setStorageData((prev) => addPurchaseToData(prev, input));
+  };
+
+  const handleUpdatePurchase = (purchase: Purchase) => {
+    setStorageData((prev) => updatePurchaseInData(prev, purchase));
+  };
+
+  const handleDeletePurchase = (purchaseId: string) => {
+    setStorageData((prev) => removePurchaseFromData(prev, purchaseId));
+  };
+
   const handleImportData = (nextData: AppStorageData) => {
     setStorageData(nextData);
   };
@@ -72,7 +94,15 @@ export function App() {
         <SummaryView selectedPeriod={storageData.selectedPeriod} />
       )}
       {activeTab === 'transactions' && (
-        <TransactionsView selectedPeriod={storageData.selectedPeriod} />
+        <TransactionsView
+          selectedPeriod={storageData.selectedPeriod}
+          purchases={storageData.purchases}
+          cards={storageData.cards}
+          people={storageData.people}
+          onAddPurchase={handleAddPurchase}
+          onUpdatePurchase={handleUpdatePurchase}
+          onDeletePurchase={handleDeletePurchase}
+        />
       )}
       {activeTab === 'cards-people' && (
         <CardsPeopleView

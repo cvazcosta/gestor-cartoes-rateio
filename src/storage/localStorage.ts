@@ -1,5 +1,5 @@
 import { getCurrentMonthYear } from '../domain/date';
-import type { AppStorageData, Card, MonthYear, Person } from '../types';
+import type { AppStorageData, Card, MonthYear, Person, Purchase } from '../types';
 
 export const STORAGE_KEY = 'gestor-cartoes-rateio:v1';
 export const CURRENT_SCHEMA_VERSION = 1;
@@ -16,6 +16,7 @@ export function createInitialStorageData(
     selectedPeriod,
     people: [],
     cards: [],
+    purchases: [],
   };
 }
 
@@ -78,6 +79,54 @@ export function sanitizePerson(value: unknown): Person | null {
   };
 }
 
+function isValidIsoDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  return month >= 1 && month <= 12 && day >= 1 && day <= 31;
+}
+
+export function sanitizePurchase(value: unknown): Purchase | null {
+  if (!value || typeof value !== 'object') return null;
+  const candidate = value as Record<string, unknown>;
+
+  if (typeof candidate.id !== 'string' || !candidate.id.trim()) return null;
+  if (typeof candidate.descricao !== 'string' || !candidate.descricao.trim()) return null;
+  if (typeof candidate.cardId !== 'string' || !candidate.cardId.trim()) return null;
+  if (typeof candidate.personId !== 'string' || !candidate.personId.trim()) return null;
+  if (
+    typeof candidate.dataCompra !== 'string' ||
+    !isValidIsoDate(candidate.dataCompra.trim())
+  ) {
+    return null;
+  }
+  if (
+    typeof candidate.valorTotal !== 'number' ||
+    !Number.isFinite(candidate.valorTotal) ||
+    candidate.valorTotal <= 0
+  ) {
+    return null;
+  }
+  if (
+    typeof candidate.parcelas !== 'number' ||
+    !Number.isInteger(candidate.parcelas) ||
+    candidate.parcelas < 1
+  ) {
+    return null;
+  }
+
+  return {
+    id: candidate.id.trim(),
+    descricao: candidate.descricao.trim(),
+    cardId: candidate.cardId.trim(),
+    personId: candidate.personId.trim(),
+    dataCompra: candidate.dataCompra.trim(),
+    valorTotal: Math.round(candidate.valorTotal * 100) / 100,
+    parcelas: candidate.parcelas,
+  };
+}
+
 /**
  * Faz o parse seguro de uma string JSON do localStorage.
  * Em caso de JSON corrompido ou formato inválido, retorna o estado inicial seguro
@@ -105,6 +154,12 @@ export function parseStorageJson(raw: string | null): AppStorageData {
           .filter((person): person is Person => person !== null)
       : [];
 
+    const purchases = Array.isArray(record.purchases)
+      ? record.purchases
+          .map(sanitizePurchase)
+          .filter((purchase): purchase is Purchase => purchase !== null)
+      : [];
+
     return {
       schemaVersion:
         typeof record.schemaVersion === 'number' && Number.isInteger(record.schemaVersion)
@@ -117,6 +172,7 @@ export function parseStorageJson(raw: string | null): AppStorageData {
         : fallback.selectedPeriod,
       people,
       cards,
+      purchases,
     };
   } catch {
     return fallback;
@@ -263,6 +319,59 @@ export function removePersonFromData(
   return {
     ...data,
     people: data.people.filter((person) => person.id !== personId),
+  };
+}
+
+export function addPurchaseToData(
+  data: AppStorageData,
+  input: Omit<Purchase, 'id'>,
+  id: string = generateEntityId(),
+): AppStorageData {
+  const nextPurchase: Purchase = {
+    id,
+    descricao: input.descricao.trim(),
+    cardId: input.cardId,
+    personId: input.personId,
+    dataCompra: input.dataCompra,
+    valorTotal: Math.round(input.valorTotal * 100) / 100,
+    parcelas: input.parcelas,
+  };
+
+  return {
+    ...data,
+    purchases: [...data.purchases, nextPurchase],
+  };
+}
+
+export function updatePurchaseInData(
+  data: AppStorageData,
+  updated: Purchase,
+): AppStorageData {
+  const normalized: Purchase = {
+    id: updated.id,
+    descricao: updated.descricao.trim(),
+    cardId: updated.cardId,
+    personId: updated.personId,
+    dataCompra: updated.dataCompra,
+    valorTotal: Math.round(updated.valorTotal * 100) / 100,
+    parcelas: updated.parcelas,
+  };
+
+  return {
+    ...data,
+    purchases: data.purchases.map((purchase) =>
+      purchase.id === normalized.id ? normalized : purchase,
+    ),
+  };
+}
+
+export function removePurchaseFromData(
+  data: AppStorageData,
+  purchaseId: string,
+): AppStorageData {
+  return {
+    ...data,
+    purchases: data.purchases.filter((purchase) => purchase.id !== purchaseId),
   };
 }
 
