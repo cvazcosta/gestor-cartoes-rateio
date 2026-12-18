@@ -57,6 +57,10 @@ export function App() {
     setStorageData((prev) => removePersonFromData(prev, personId));
   };
 
+  const handleImportData = (nextData: AppStorageData) => {
+    setStorageData(nextData);
+  };
+
   return (
     <AppShell
       activeTab={activeTab}
@@ -83,7 +87,7 @@ export function App() {
         />
       )}
       {activeTab === 'reports' && (
-        <ReportsView selectedPeriod={storageData.selectedPeriod} />
+        <ReportsView storageData={storageData} onImportData={handleImportData} />
       )}
     </AppShell>
   );

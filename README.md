@@ -49,6 +49,28 @@ A aplicação adota exclusivamente **`localStorage` + exportação/importação 
 - **Sem CSV**: arquivos CSV achatam estruturas relacionais, dificultam versionamento de schema e introduzem ambiguidades de formatação regional (separadores decimais, encoding e datas).
 - **Operação 100% local**: os dados permanecem no navegador do usuário, sem dependência de backend ou envio para servidores externos.
 
+### Formato do Backup (`.json` Versionado)
+
+Para migração entre navegadores, a aba **Relatórios** (área de dados) oferece exportação e importação de arquivo `.json` versionado (`src/storage/backup.ts`):
+
+```json
+{
+  "app": "gestor-cartoes-rateio",
+  "backupVersion": 1,
+  "exportedAt": "2026-12-18T13:46:48.000Z",
+  "data": {
+    "schemaVersion": 1,
+    "updatedAt": "2026-12-18T13:46:48.000Z",
+    "selectedPeriod": { "month": 12, "year": 2026 },
+    "cards": [],
+    "people": []
+  }
+}
+```
+
+- **Validação estrutural na importação**: `parseBackupJson` verifica identificador `app`, `backupVersion`, `schemaVersion`, `selectedPeriod` e a integridade de todos os registros em `cards` e `people`. Arquivos inválidos são rejeitados sem alterar os dados atuais.
+- **Confirmação explícita**: antes de sobrescrever o `localStorage`, a interface exibe um resumo do backup (versão, data de exportação, quantidade de cartões e pessoas) e exige confirmação do usuário.
+
 ## Regras de Segurança (Sem Dados Sensíveis de Cartão)
 
 É **estritamente proibido** coletar, processar ou armazenar dados sensíveis de pagamento:
@@ -112,10 +134,3 @@ nvm install --lts
    ```bash
    npm run build
    ```
-
-### O que testar nesta etapa
-
-- **Navegação entre abas**: alternar entre `Resumo do Mês`, `Lançamentos`, `Cartões & Pessoas` e `Relatórios`, verificando o estado ativo e os cards de estrutura base.
-- **Seletor global de Mês/Ano**: alterar mês/ano pelos menus ou setas `<` e `>` e confirmar a atualização do período exibido nas abas `Resumo do Mês`, `Lançamentos` e `Relatórios`.
-- **Persistência em `localStorage`**: após alterar o Mês/Ano e recarregar a página, o período selecionado deve permanecer salvo na chave `gestor-cartoes-rateio:v1` (visível em *DevTools > Application > Local Storage*).
-
