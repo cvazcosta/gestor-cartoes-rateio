@@ -1,1 +1,115 @@
-# gestor-cartoes-rateio
+# Gestor de Cartões & Rateio Familiar
+
+Aplicação web local-first para controle de cartões de crédito e rateio de despesas familiares.
+
+## Stack
+
+- **React 19** + **TypeScript** (`strict: true`)
+- **Vite** para bundling e desenvolvimento
+- **Tailwind CSS v4** (`@tailwindcss/vite`)
+- Persistência local via **Web Storage API (`localStorage`)** com serialização **JSON**
+
+### Sistema Visual Base
+
+- Fundo principal: `slate-50`
+- Superfícies / Cards: `bg-white border-slate-200`
+- Destaque primário: `indigo-600`
+- Cores semânticas discretas: `emerald-*`, `amber-*`, `rose-*`
+- Áreas numéricas com `tabular-nums` para alinhamento consistente de valores e datas
+
+## Arquitetura de Pastas
+
+```text
+src/
+├── types/        # Contratos de tipos TypeScript (domínio, UI e schema de armazenamento)
+├── domain/       # Regras puras e utilitários sem dependência de React (datas, moeda)
+├── storage/      # Camada de persistência localStorage + serialização JSON
+├── components/   # Shell da aplicação, seletor global de Mês/Ano e componentes base de UI
+└── features/     # Módulos funcionais por aba (summary, transactions, cards-people, reports)
+```
+
+### Abas do Shell Principal
+
+- **Resumo do Mês**: visão consolidada da competência selecionada no seletor global.
+- **Lançamentos**: área destinada ao registro e consulta de despesas do período.
+- **Cartões & Pessoas**: área destinada aos participantes do rateio e metadados de cartões.
+- **Relatórios**: área destinada a visões analíticas e backup em JSON.
+
+## Decisão de Persistência: `localStorage` + JSON (sem CSV)
+
+A aplicação adota exclusivamente **`localStorage` + exportação/importação em JSON**:
+
+- **Preservação de estrutura**: o formato JSON mantém tipos, relacionamentos (cartões, pessoas, rateios) e `schemaVersion` para futuras migrações sem perda de fidelidade.
+- **Sem CSV**: arquivos CSV achatam estruturas relacionais, dificultam versionamento de schema e introduzem ambiguidades de formatação regional (separadores decimais, encoding e datas).
+- **Operação 100% local**: os dados permanecem no navegador do usuário, sem dependência de backend ou envio para servidores externos.
+
+## Regras de Segurança (Sem Dados Sensíveis de Cartão)
+
+É **estritamente proibido** coletar, processar ou armazenar dados sensíveis de pagamento:
+
+- Nunca armazenar número completo do cartão (PAN).
+- Nunca armazenar código de segurança (CVV/CVC), data de validade, senha ou tokens bancários.
+- Os registros de cartão devem conter apenas **metadados operacionais não sensíveis**: apelido identificador, últimos 4 dígitos opcionais para diferenciação visual, dia de fechamento e dia de vencimento.
+
+## Fluxo de Commits
+
+Utilizar **Conventional Commits** com commits pequenos, atômicos e restritos ao escopo da tarefa:
+
+- `feat:` nova funcionalidade ou módulo de interface
+- `fix:` correção de bug
+- `refactor:` refatoração sem alteração de comportamento
+- `docs:` atualização de documentação (ex.: `README.md`)
+- `chore:` ajustes de configuração ou manutenção
+
+Exemplo de fluxo:
+
+```bash
+git checkout -b feat/nome-da-tarefa
+# alterações focadas no escopo
+git add <arquivos>
+git commit -m "feat: descrever alteração objetivamente"
+```
+
+## Como Executar e Testar Localmente
+
+### Pré-requisitos
+
+- **Node.js** (v20+ recomendado) e **npm**
+
+Caso ainda não tenha o Node.js instalado (ou utilize uma versão antiga via `apt`), recomenda-se instalar via **nvm**:
+
+```bash
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+# Recarregue o shell (ou reabra o terminal) e instale a versão LTS:
+source ~/.bashrc
+nvm install --lts
+```
+
+### Passos
+
+1. Instale as dependências:
+
+   ```bash
+   npm install
+   ```
+
+2. Inicie o servidor de desenvolvimento:
+
+   ```bash
+   npm run dev
+   ```
+
+3. Acesse a URL exibida no terminal (por padrão `http://localhost:5173`).
+
+4. (Opcional) Para validar a compilação TypeScript e o bundle de produção:
+
+   ```bash
+   npm run build
+   ```
+
+### O que testar nesta etapa
+
+- **Navegação entre abas**: alternar entre `Resumo do Mês`, `Lançamentos`, `Cartões & Pessoas` e `Relatórios`, verificando o estado ativo e os cards de estrutura base.
+- **Seletor global de Mês/Ano**: alterar mês/ano pelos menus ou setas `<` e `>` e confirmar a atualização do período exibido nas abas `Resumo do Mês`, `Lançamentos` e `Relatórios`.
+- **Persistência em `localStorage`**: após alterar o Mês/Ano e recarregar a página, o período selecionado deve permanecer salvo na chave `gestor-cartoes-rateio:v1` (visível em *DevTools > Application > Local Storage*).
+

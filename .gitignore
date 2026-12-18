@@ -1,0 +1,25 @@
+# Dependências
+node_modules/
+
+# Builds e caches
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Variáveis de ambiente e arquivos locais
+.env
+.env.*
+!.env.example
+*.local
+
+# Editores e sistema operacional
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
