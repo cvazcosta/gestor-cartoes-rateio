@@ -16,8 +16,7 @@ export interface MonthYear {
  */
 export interface Person {
   id: string;
-  name: string;
-  active: boolean;
+  nome: string;
 }
 
 /**
@@ -26,12 +25,10 @@ export interface Person {
  */
 export interface Card {
   id: string;
-  nickname: string;
-  /** Apenas os 4 últimos dígitos opcionais para identificação visual */
-  last4?: string;
-  closingDay: number;
-  dueDay: number;
-  active: boolean;
+  apelido: string;
+  titular?: string;
+  diaFechamento: number;
+  diaVencimento: number;
 }
 
 /**

@@ -32,8 +32,14 @@ src/
 
 - **Resumo do Mês**: visão consolidada da competência selecionada no seletor global.
 - **Lançamentos**: área destinada ao registro e consulta de despesas do período.
-- **Cartões & Pessoas**: área destinada aos participantes do rateio e metadados de cartões.
+- **Cartões & Pessoas**: CRUD completo de cartões (com validação de dias entre 1 e 31) e participantes do rateio.
 - **Relatórios**: área destinada a visões analíticas e backup em JSON.
+
+### Modelos de Domínio e Repositório (`src/types/` e `src/storage/`)
+
+- **`Card`**: `{ id, apelido, titular?, diaFechamento, diaVencimento }` — apenas metadados operacionais não sensíveis, com `diaFechamento` e `diaVencimento` inteiros entre `1` e `31`.
+- **`Person`**: `{ id, nome }` — participante do rateio familiar.
+- **Repositório `localStorage` (`src/storage/localStorage.ts`)**: funções puras e imutáveis para leitura, sanitização e CRUD (`parseStorageJson`, `loadStorageData`, `saveStorageData`, `addCardToData`, `updateCardInData`, `removeCardFromData`, `addPersonToData`, `updatePersonInData`, `removePersonFromData`), com tratamento seguro de JSON corrompido (descarta entradas inválidas e retorna estado inicial válido sem lançar exceções).
 
 ## Decisão de Persistência: `localStorage` + JSON (sem CSV)
 
@@ -49,7 +55,7 @@ A aplicação adota exclusivamente **`localStorage` + exportação/importação 
 
 - Nunca armazenar número completo do cartão (PAN).
 - Nunca armazenar código de segurança (CVV/CVC), data de validade, senha ou tokens bancários.
-- Os registros de cartão devem conter apenas **metadados operacionais não sensíveis**: apelido identificador, últimos 4 dígitos opcionais para diferenciação visual, dia de fechamento e dia de vencimento.
+- Os registros de cartão devem conter apenas **metadados operacionais não sensíveis**: apelido identificador, titular opcional, dia de fechamento e dia de vencimento.
 
 ## Fluxo de Commits
 

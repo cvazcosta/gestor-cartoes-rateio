@@ -6,8 +6,17 @@ import {
   SummaryView,
   TransactionsView,
 } from './features';
-import { loadStorageData, saveStorageData } from './storage';
-import type { AppStorageData, MonthYear, TabId } from './types';
+import {
+  addCardToData,
+  addPersonToData,
+  loadStorageData,
+  removeCardFromData,
+  removePersonFromData,
+  saveStorageData,
+  updateCardInData,
+  updatePersonInData,
+} from './storage';
+import type { AppStorageData, Card, MonthYear, Person, TabId } from './types';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('summary');
@@ -24,6 +33,30 @@ export function App() {
     }));
   };
 
+  const handleAddCard = (input: Omit<Card, 'id'>) => {
+    setStorageData((prev) => addCardToData(prev, input));
+  };
+
+  const handleUpdateCard = (card: Card) => {
+    setStorageData((prev) => updateCardInData(prev, card));
+  };
+
+  const handleDeleteCard = (cardId: string) => {
+    setStorageData((prev) => removeCardFromData(prev, cardId));
+  };
+
+  const handleAddPerson = (input: Omit<Person, 'id'>) => {
+    setStorageData((prev) => addPersonToData(prev, input));
+  };
+
+  const handleUpdatePerson = (person: Person) => {
+    setStorageData((prev) => updatePersonInData(prev, person));
+  };
+
+  const handleDeletePerson = (personId: string) => {
+    setStorageData((prev) => removePersonFromData(prev, personId));
+  };
+
   return (
     <AppShell
       activeTab={activeTab}
@@ -37,7 +70,18 @@ export function App() {
       {activeTab === 'transactions' && (
         <TransactionsView selectedPeriod={storageData.selectedPeriod} />
       )}
-      {activeTab === 'cards-people' && <CardsPeopleView />}
+      {activeTab === 'cards-people' && (
+        <CardsPeopleView
+          cards={storageData.cards}
+          people={storageData.people}
+          onAddCard={handleAddCard}
+          onUpdateCard={handleUpdateCard}
+          onDeleteCard={handleDeleteCard}
+          onAddPerson={handleAddPerson}
+          onUpdatePerson={handleUpdatePerson}
+          onDeletePerson={handleDeletePerson}
+        />
+      )}
       {activeTab === 'reports' && (
         <ReportsView selectedPeriod={storageData.selectedPeriod} />
       )}
