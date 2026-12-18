@@ -41,6 +41,21 @@ src/
 - **`Person`**: `{ id, nome }` — participante do rateio familiar.
 - **Repositório `localStorage` (`src/storage/localStorage.ts`)**: funções puras e imutáveis para leitura, sanitização e CRUD (`parseStorageJson`, `loadStorageData`, `saveStorageData`, `addCardToData`, `updateCardInData`, `removeCardFromData`, `addPersonToData`, `updatePersonInData`, `removePersonFromData`), com tratamento seguro de JSON corrompido (descarta entradas inválidas e retorna estado inicial válido sem lançar exceções).
 
+### Regras de Parcelamento e Competência (`src/domain/installments.ts`)
+
+Funções puras aplicáveis tanto a compras à vista (`parcelas = 1`, incluindo recorrentes lançadas manualmente no mês) quanto a compras parceladas (`N > 1`):
+
+1. **Competência da 1ª parcela (`resolveFirstInstallmentPeriod`)**:
+   - Se `diaCompra <= diaFechamento`, a parcela 1 cai no mesmo mês/ano da compra.
+   - Se `diaCompra > diaFechamento`, a parcela 1 cai no mês seguinte (`stepMonthYear(mesCompra, +1)`).
+2. **Alocação exata de centavos (`splitAmountInInstallments`)**:
+   - O cálculo é feito em centavos inteiros: `totalCentavos = Math.round(valorTotal * 100)`.
+   - Parcelas `1` a `N - 1` recebem `baseCentavos = Math.floor(totalCentavos / N)`.
+   - A última parcela (`N`) recebe `baseCentavos + (totalCentavos - baseCentavos * N)`, garantindo que a soma das parcelas feche exatamente com `valorTotal`.
+3. **Parcelas vigentes em um Mês/Ano (`getInstallmentForPeriod` e `getActiveInstallmentsForPeriod`)**:
+   - Calcula `offset = indiceMes(competenciaAlvo) - indiceMes(primeiraCompetencia)`.
+   - Quando `0 <= offset < N`, a parcela está vigente com `parcelaAtual = offset + 1`, `totalParcelas = N`, `faltam = N - parcelaAtual` e `valorParcela = parcelas[offset]`.
+
 ## Decisão de Persistência: `localStorage` + JSON (sem CSV)
 
 A aplicação adota exclusivamente **`localStorage` + exportação/importação em JSON**:
