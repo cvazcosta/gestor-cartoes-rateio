@@ -96,9 +96,12 @@ Para migração entre navegadores, a aba **Relatórios** (área de dados) oferec
 - Nunca armazenar código de segurança (CVV/CVC), data de validade, senha ou tokens bancários.
 - Os registros de cartão devem conter apenas **metadados operacionais não sensíveis**: apelido identificador, titular opcional, dia de fechamento e dia de vencimento.
 
-## Fluxo de Commits
+## Fluxo de Commits e Guia de Contribuição
 
-Utilizar **Conventional Commits** com commits pequenos, atômicos e restritos ao escopo da tarefa:
+1. Crie uma branch curta e focada no escopo da tarefa (`feat/...`, `fix/...`, `docs/...`).
+2. Mantenha regras puras de cálculo/validação em `src/domain/` ou `src/storage/` separadas da camada de UI.
+3. Antes de commitar, valide a checagem de tipos e o build de produção com `npm run build`.
+4. Utilize **Conventional Commits** com commits pequenos e atômicos:
 
 - `feat:` nova funcionalidade ou módulo de interface
 - `fix:` correção de bug
@@ -111,9 +114,24 @@ Exemplo de fluxo:
 ```bash
 git checkout -b feat/nome-da-tarefa
 # alterações focadas no escopo
+npm run build
 git add <arquivos>
 git commit -m "feat: descrever alteração objetivamente"
 ```
+
+## Instruções de Uso
+
+1. **Cadastre Cartões e Pessoas**: na aba `Cartões & Pessoas`, adicione os participantes do rateio e os cartões com apelido, dia de fechamento e dia de vencimento (1–31).
+2. **Registre Compras**: na aba `Lançamentos`, informe descrição, cartão, pessoa, data da compra, valor total e parcelas (`1` para à vista). A listagem é filtrada automaticamente pelo Mês/Ano global.
+3. **Acompanhe o Consolidado**: na aba `Resumo do Mês`, visualize os totais por cartão (com vencimento efetivo) e por pessoa, podendo marcar cada pessoa como `Pago` ou `Pendente` no mês.
+4. **Compartilhe ou Imprima**: na aba `Relatórios`, escolha uma pessoa (ou todas) para copiar o resumo formatado para WhatsApp ou clique em **Gerar PDF / Imprimir** para gerar uma página limpa (com quebra automática por pessoa ao imprimir todas).
+5. **Migre ou Faça Backup**: ainda em `Relatórios`, exporte e importe seus dados completos via arquivo `.json` versionado.
+
+## Limitações do `localStorage`
+
+- **Escopo por navegador e dispositivo**: os dados ficam restritos à origem e ao navegador onde foram salvos, sem sincronização automática entre dispositivos ou abas anônimas.
+- **Risco de limpeza de dados**: limpar o cache/dados do site no navegador apaga o `localStorage` permanentemente.
+- **Capacidade limitada**: navegadores impõem cota típica de ~5 MB por origem; para uso contínuo e migração segura, recomenda-se exportar backups periódicos em `.json`.
 
 ## Como Executar e Testar Localmente
 

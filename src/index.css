@@ -1,1 +1,43 @@
 @import "tailwindcss";
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  header,
+  .no-print {
+    display: none !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-person-section + .print-person-section {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  .print-card-block {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

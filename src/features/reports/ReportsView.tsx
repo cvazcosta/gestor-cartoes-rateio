@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { SectionCard } from '../../components';
-import { formatMonthYear } from '../../domain';
+import { formatCurrencyBRL, formatMonthYear } from '../../domain';
 import {
   downloadBackupFile,
   parseBackupJson,
   type BackupFilePayload,
 } from '../../storage';
 import type { AppStorageData } from '../../types';
-import { ALL_PEOPLE_OPTION, buildWhatsAppReportText } from './whatsappReport';
+import {
+  ALL_PEOPLE_OPTION,
+  buildReportSections,
+  buildWhatsAppReportText,
+} from './whatsappReport';
 
 interface ReportsViewProps {
   storageData: AppStorageData;
@@ -64,6 +68,8 @@ export function ReportsView({ storageData, onImportData }: ReportsViewProps) {
       ? selectedPersonId
       : ALL_PEOPLE_OPTION;
 
+  const periodLabel = formatMonthYear(storageData.selectedPeriod);
+  const reportSections = buildReportSections(storageData, effectivePersonId);
   const whatsappText = buildWhatsAppReportText(storageData, effectivePersonId);
 
   useEffect(() => {
@@ -138,46 +144,56 @@ export function ReportsView({ storageData, onImportData }: ReportsViewProps) {
 
   return (
     <div className="space-y-6">
-      <SectionCard
-        title="Relatório para WhatsApp"
-        description={`Gere o resumo de ${formatMonthYear(storageData.selectedPeriod)} pronto para envio.`}
-        badge={{ label: formatMonthYear(storageData.selectedPeriod), tone: 'neutral' }}
-      >
-        <div className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div className="w-full sm:max-w-xs">
-              <label
-                htmlFor="report-person-select"
-                className="block text-xs font-medium text-slate-700"
-              >
-                Filtrar por pessoa
-              </label>
-              <select
-                id="report-person-select"
-                value={effectivePersonId}
-                onChange={(e) => {
-                  setSelectedPersonId(e.target.value);
-                  setCopyFeedback(null);
-                }}
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
-              >
-                <option value={ALL_PEOPLE_OPTION}>Todas as pessoas</option>
-                {storageData.people.map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {person.nome}
-                  </option>
-                ))}
-              </select>
-            </div>
+      <div className="no-print space-y-6">
+        <SectionCard
+          title="Relatório para WhatsApp e PDF"
+          description={`Gere o resumo de ${periodLabel} pronto para envio ou impressão em PDF.`}
+          badge={{ label: periodLabel, tone: 'neutral' }}
+        >
+          <div className="space-y-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div className="w-full sm:max-w-xs">
+                <label
+                  htmlFor="report-person-select"
+                  className="block text-xs font-medium text-slate-700"
+                >
+                  Filtrar por pessoa
+                </label>
+                <select
+                  id="report-person-select"
+                  value={effectivePersonId}
+                  onChange={(e) => {
+                    setSelectedPersonId(e.target.value);
+                    setCopyFeedback(null);
+                  }}
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+                >
+                  <option value={ALL_PEOPLE_OPTION}>Todas as pessoas</option>
+                  {storageData.people.map((person) => (
+                    <option key={person.id} value={person.id}>
+                      {person.nome}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <button
-              type="button"
-              onClick={handleCopyReport}
-              className="rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-1"
-            >
-              Copiar para WhatsApp
-            </button>
-          </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopyReport}
+                  className="rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-1"
+                >
+                  Copiar para WhatsApp
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                >
+                  Gerar PDF / Imprimir
+                </button>
+              </div>
+            </div>
 
           {copyFeedback && (
             <p
@@ -337,6 +353,104 @@ export function ReportsView({ storageData, onImportData }: ReportsViewProps) {
           )}
         </div>
       </SectionCard>
+      </div>
+
+      <section className="print-only" aria-label="Relatório para impressão">
+        {reportSections.length === 0 ? (
+          <div className="space-y-2">
+            <h1 className="text-xl font-semibold text-slate-900">
+              Gestor de Cartões & Rateio · {periodLabel}
+            </h1>
+            <p className="text-sm text-slate-600">
+              Nenhum lançamento vigente encontrado para a seleção atual.
+            </p>
+          </div>
+        ) : (
+          reportSections.map((section) => (
+            <article key={section.personId} className="print-person-section space-y-5">
+              <div className="flex items-baseline justify-between border-b border-slate-300 pb-3">
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                    Gestor de Cartões & Rateio · {periodLabel}
+                  </p>
+                  <h1 className="mt-1 text-xl font-semibold text-slate-900">
+                    {section.nome}
+                  </h1>
+                </div>
+
+                <div className="text-right">
+                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                    Status: {section.paymentStatus === 'pago' ? 'Pago' : 'Pendente'}
+                  </p>
+                  <p className="mt-1 text-xl font-semibold tabular-nums text-slate-900">
+                    Total: {formatCurrencyBRL(section.totalCents / 100)}
+                  </p>
+                </div>
+              </div>
+
+              {section.cards.length === 0 ? (
+                <p className="text-sm text-slate-600">
+                  Sem lançamentos em {periodLabel}.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {section.cards.map((card) => (
+                    <div
+                      key={card.cardId}
+                      className="print-card-block rounded-lg border border-slate-300 p-4"
+                    >
+                      <div className="mb-2 flex items-baseline justify-between border-b border-slate-200 pb-2">
+                        <h2 className="text-sm font-semibold text-slate-900">
+                          {card.apelido}
+                        </h2>
+                        <span className="text-xs tabular-nums text-slate-600">
+                          Vencimento: {card.dueDateLabel}
+                        </span>
+                      </div>
+
+                      <table className="w-full text-left text-xs">
+                        <thead>
+                          <tr className="border-b border-slate-200 text-slate-500">
+                            <th className="py-1.5 font-medium">Descrição</th>
+                            <th className="py-1.5 font-medium">Parcela</th>
+                            <th className="py-1.5 text-right font-medium">Valor</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {card.items.map((item) => (
+                            <tr key={item.id}>
+                              <td className="py-1.5 text-slate-900">{item.descricao}</td>
+                              <td className="py-1.5 tabular-nums text-slate-600">
+                                {item.installmentLabel}
+                              </td>
+                              <td className="py-1.5 text-right font-medium tabular-nums text-slate-900">
+                                {formatCurrencyBRL(item.valorParcela)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                        <tfoot>
+                          <tr className="border-t border-slate-200">
+                            <td
+                              colSpan={2}
+                              className="pt-2 text-xs font-semibold text-slate-700"
+                            >
+                              Subtotal {card.apelido}
+                            </td>
+                            <td className="pt-2 text-right text-xs font-semibold tabular-nums text-slate-900">
+                              {formatCurrencyBRL(card.subtotalCents / 100)}
+                            </td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </article>
+          ))
+        )}
+      </section>
     </div>
   );
 }
