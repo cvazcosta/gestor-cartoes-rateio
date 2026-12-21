@@ -118,6 +118,7 @@ export function App() {
         <SummaryView
           selectedPeriod={storageData.selectedPeriod}
           purchases={storageData.purchases}
+          householdBills={storageData.householdBills}
           cards={storageData.cards}
           people={storageData.people}
           paymentStatuses={storageData.paymentStatuses}

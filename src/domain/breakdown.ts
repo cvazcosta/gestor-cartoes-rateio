@@ -1,4 +1,11 @@
-import type { Card, MonthYear, Person, Purchase } from '../types';
+import type {
+  Card,
+  HouseholdBill,
+  MonthYear,
+  Person,
+  Purchase,
+} from '../types';
+import { getHouseholdBillsForPeriod } from './householdBills';
 import { getInstallmentForPeriod } from './installments';
 
 export interface CardBreakdown {
@@ -18,19 +25,40 @@ export interface PersonCardSubtotal {
   quantidadeLancamentos: number;
 }
 
+export interface PersonHouseholdBillItem {
+  id: string;
+  description: string;
+  dueDay: number;
+  dataVencimentoEfetiva: string;
+  amount: number;
+}
+
+export interface HouseholdBillSummaryItem extends PersonHouseholdBillItem {
+  personId: string;
+  personName: string;
+}
+
 export interface PersonBreakdown {
   personId: string;
   nome: string;
+  totalCartoes: number;
+  totalContasCasa: number;
   totalGeral: number;
   quantidadeLancamentos: number;
+  quantidadeContasCasa: number;
   porCartao: PersonCardSubtotal[];
+  contasCasa: PersonHouseholdBillItem[];
 }
 
 export interface MonthBreakdown {
   period: MonthYear;
+  totalCartoes: number;
+  totalContasCasa: number;
   totalGeral: number;
   totalLancamentos: number;
+  totalContasCasaCount: number;
   byCard: CardBreakdown[];
+  householdBills: HouseholdBillSummaryItem[];
   byPerson: PersonBreakdown[];
 }
 
@@ -64,17 +92,18 @@ function fromCents(cents: number): number {
 }
 
 /**
- * Consolida os lançamentos vigentes do mês selecionado:
- * (1) total por cartão com data de vencimento efetiva no mês;
- * (2) total geral por pessoa e subtotal por cartão daquela pessoa.
+ * Consolida os lançamentos vigentes de cartões e contas da casa do mês selecionado:
+ * (1) total por cartão com data de vencimento efetiva no mês e lista de contas da casa com vencimento;
+ * (2) total geral por pessoa (Cartões + Contas da Casa) e subtotais.
  */
 export function consolidateMonthBreakdown(params: {
   purchases: readonly Purchase[];
+  householdBills?: readonly HouseholdBill[];
   cards: readonly Card[];
   people: readonly Person[];
   period: MonthYear;
 }): MonthBreakdown {
-  const { purchases, cards, people, period } = params;
+  const { purchases, householdBills = [], cards, people, period } = params;
 
   const cardsById = new Map(cards.map((card) => [card.id, card]));
   const peopleById = new Map(people.map((person) => [person.id, person]));
@@ -84,23 +113,28 @@ export function consolidateMonthBreakdown(params: {
     cardTotalsCents.set(card.id, { cents: 0, count: 0 });
   }
 
-  const personTotalsCents = new Map<
+  const personTotals = new Map<
     string,
     {
-      cents: number;
-      count: number;
+      cardsCents: number;
+      cardsCount: number;
+      billsCents: number;
       byCard: Map<string, { cents: number; count: number }>;
+      bills: PersonHouseholdBillItem[];
     }
   >();
+
   for (const person of people) {
-    personTotalsCents.set(person.id, {
-      cents: 0,
-      count: 0,
+    personTotals.set(person.id, {
+      cardsCents: 0,
+      cardsCount: 0,
+      billsCents: 0,
       byCard: new Map(),
+      bills: [],
     });
   }
 
-  let totalGeralCents = 0;
+  let totalCartoesCents = 0;
   let totalLancamentos = 0;
 
   for (const purchase of purchases) {
@@ -122,7 +156,7 @@ export function consolidateMonthBreakdown(params: {
     if (!installment) continue;
 
     const cents = toCents(installment.valorParcela);
-    totalGeralCents += cents;
+    totalCartoesCents += cents;
     totalLancamentos += 1;
 
     const cardAcc = cardTotalsCents.get(purchase.cardId) ?? { cents: 0, count: 0 };
@@ -130,13 +164,15 @@ export function consolidateMonthBreakdown(params: {
     cardAcc.count += 1;
     cardTotalsCents.set(purchase.cardId, cardAcc);
 
-    const personAcc = personTotalsCents.get(purchase.personId) ?? {
-      cents: 0,
-      count: 0,
+    const personAcc = personTotals.get(purchase.personId) ?? {
+      cardsCents: 0,
+      cardsCount: 0,
+      billsCents: 0,
       byCard: new Map<string, { cents: number; count: number }>(),
+      bills: [],
     };
-    personAcc.cents += cents;
-    personAcc.count += 1;
+    personAcc.cardsCents += cents;
+    personAcc.cardsCount += 1;
 
     const personCardAcc = personAcc.byCard.get(purchase.cardId) ?? {
       cents: 0,
@@ -146,7 +182,47 @@ export function consolidateMonthBreakdown(params: {
     personCardAcc.count += 1;
     personAcc.byCard.set(purchase.cardId, personCardAcc);
 
-    personTotalsCents.set(purchase.personId, personAcc);
+    personTotals.set(purchase.personId, personAcc);
+  }
+
+  const periodBills = getHouseholdBillsForPeriod(householdBills, period);
+  const householdBillItems: HouseholdBillSummaryItem[] = [];
+  let totalContasCasaCents = 0;
+
+  for (const bill of periodBills) {
+    const cents = toCents(bill.amount);
+    totalContasCasaCents += cents;
+
+    const due = getEffectiveDueDate(bill.dueDay, period);
+    const person = peopleById.get(bill.personId);
+
+    const item: HouseholdBillSummaryItem = {
+      id: bill.id,
+      description: bill.description,
+      dueDay: bill.dueDay,
+      dataVencimentoEfetiva: due.formatted,
+      amount: bill.amount,
+      personId: bill.personId,
+      personName: person ? person.nome : 'Pessoa removida',
+    };
+    householdBillItems.push(item);
+
+    const personAcc = personTotals.get(bill.personId) ?? {
+      cardsCents: 0,
+      cardsCount: 0,
+      billsCents: 0,
+      byCard: new Map<string, { cents: number; count: number }>(),
+      bills: [],
+    };
+    personAcc.billsCents += cents;
+    personAcc.bills.push({
+      id: bill.id,
+      description: bill.description,
+      dueDay: bill.dueDay,
+      dataVencimentoEfetiva: due.formatted,
+      amount: bill.amount,
+    });
+    personTotals.set(bill.personId, personAcc);
   }
 
   const byCard: CardBreakdown[] = [];
@@ -168,7 +244,7 @@ export function consolidateMonthBreakdown(params: {
   byCard.sort((a, b) => b.total - a.total || a.apelido.localeCompare(b.apelido));
 
   const byPerson: PersonBreakdown[] = [];
-  for (const [personId, acc] of personTotalsCents.entries()) {
+  for (const [personId, acc] of personTotals.entries()) {
     const person = peopleById.get(personId);
     const porCartao: PersonCardSubtotal[] = [];
 
@@ -186,12 +262,18 @@ export function consolidateMonthBreakdown(params: {
       (a, b) => b.subtotal - a.subtotal || a.apelido.localeCompare(b.apelido),
     );
 
+    const totalCents = acc.cardsCents + acc.billsCents;
+
     byPerson.push({
       personId,
       nome: person ? person.nome : 'Pessoa removida',
-      totalGeral: fromCents(acc.cents),
-      quantidadeLancamentos: acc.count,
+      totalCartoes: fromCents(acc.cardsCents),
+      totalContasCasa: fromCents(acc.billsCents),
+      totalGeral: fromCents(totalCents),
+      quantidadeLancamentos: acc.cardsCount,
+      quantidadeContasCasa: acc.bills.length,
       porCartao,
+      contasCasa: acc.bills,
     });
   }
 
@@ -201,9 +283,13 @@ export function consolidateMonthBreakdown(params: {
 
   return {
     period,
-    totalGeral: fromCents(totalGeralCents),
+    totalCartoes: fromCents(totalCartoesCents),
+    totalContasCasa: fromCents(totalContasCasaCents),
+    totalGeral: fromCents(totalCartoesCents + totalContasCasaCents),
     totalLancamentos,
+    totalContasCasaCount: periodBills.length,
     byCard,
+    householdBills: householdBillItems,
     byPerson,
   };
 }
