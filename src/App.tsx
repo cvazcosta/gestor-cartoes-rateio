@@ -91,7 +91,12 @@ export function App() {
       onPeriodChange={handlePeriodChange}
     >
       {activeTab === 'summary' && (
-        <SummaryView selectedPeriod={storageData.selectedPeriod} />
+        <SummaryView
+          selectedPeriod={storageData.selectedPeriod}
+          purchases={storageData.purchases}
+          cards={storageData.cards}
+          people={storageData.people}
+        />
       )}
       {activeTab === 'transactions' && (
         <TransactionsView
