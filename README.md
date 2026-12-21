@@ -129,10 +129,28 @@ git commit -m "feat: descrever alteração objetivamente"
 ## Instruções de Uso
 
 1. **Cadastre Cartões e Pessoas**: na aba `Cartões & Pessoas`, adicione os participantes do rateio e os cartões com apelido, dia de fechamento e dia de vencimento (1–31).
-2. **Registre Compras**: na aba `Lançamentos`, informe descrição, cartão, pessoa, data da compra, valor total e parcelas (`1` para à vista). A listagem é filtrada automaticamente pelo Mês/Ano global.
-3. **Acompanhe o Consolidado**: na aba `Resumo do Mês`, visualize os totais por cartão (com vencimento efetivo) e por pessoa, podendo marcar cada pessoa como `Pago` ou `Pendente` no mês.
+2. **Registre Compras e Contas**: lance compras parceladas ou à vista em `Lançamentos` e contas residenciais (Internet, Energia, etc.) em `Contas da Casa`. Ambas as abas são filtradas automaticamente pelo Mês/Ano global.
+3. **Acompanhe o Consolidado**: na aba `Resumo do Mês`, visualize os totais de `Cartões + Contas da Casa` por pessoa e no geral do mês, podendo marcar cada pessoa como `Pago` ou `Pendente`.
 4. **Compartilhe ou Imprima**: na aba `Relatórios`, escolha uma pessoa (ou todas) para copiar o resumo formatado para WhatsApp ou clique em **Gerar PDF / Imprimir** para gerar uma página limpa (com quebra automática por pessoa ao imprimir todas).
 5. **Migre ou Faça Backup**: ainda em `Relatórios`, exporte e importe seus dados completos via arquivo `.json` versionado.
+
+### Exemplo de Relatório (WhatsApp / PDF)
+
+```text
+*Resumo de Cartões e Contas - Dezembro de 2026*
+
+*Ana*
+*Cartões*
+• *Nubank* (Vencimento: 17/12/2026)
+  - Mercado: R$ 100,00 (À vista)
+  - Notebook: R$ 100,00 (1/3 · Faltam 2)
+  Subtotal Nubank: *R$ 200,00*
+Subtotal Cartões: *R$ 200,00*
+*Contas da Casa*
+  - Internet (Vencimento: 10/12/2026): R$ 120,50
+Subtotal Contas da Casa: *R$ 120,50*
+Total Ana: *R$ 320,50*
+```
 
 ## Limitações do `localStorage`
 
