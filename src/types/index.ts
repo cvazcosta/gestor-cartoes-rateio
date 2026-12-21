@@ -1,4 +1,9 @@
-export type TabId = 'summary' | 'transactions' | 'cards-people' | 'reports';
+export type TabId =
+  | 'summary'
+  | 'transactions'
+  | 'household-bills'
+  | 'cards-people'
+  | 'reports';
 
 export interface TabDefinition {
   id: TabId;
