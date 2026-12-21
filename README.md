@@ -40,6 +40,7 @@ src/
 - **`Card`**: `{ id, apelido, titular?, diaFechamento, diaVencimento }` — apenas metadados operacionais não sensíveis, com `diaFechamento` e `diaVencimento` inteiros entre `1` e `31`.
 - **`Person`**: `{ id, nome }` — participante do rateio familiar.
 - **`Purchase`**: `{ id, descricao, cardId, personId, dataCompra, valorTotal, parcelas }` — compra vinculada a um cartão e a uma pessoa (`parcelas = 1` para à vista).
+- **`HouseholdBill`**: `{ id, description, dueDay, amount, personId, monthKey }` — conta da casa vinculada a uma pessoa e à competência `"YYYY-MM"`, com `dueDay` inteiro entre `1` e `31`.
 - **`PaymentStatus` (`paymentStatuses`)**: mapa indexado pela chave `"YYYY-MM:personId"` com valores `'pago' | 'pendente'` (padrão `'pendente'`), persistido em `localStorage` para controle mensal de quitação por pessoa.
 - **Repositório `localStorage` (`src/storage/localStorage.ts`)**: funções puras e imutáveis para leitura, sanitização, CRUD e alternância de status de pagamento (`parseStorageJson`, `loadStorageData`, `saveStorageData`, `togglePersonPaymentStatusInData`, etc.), com tratamento seguro de JSON corrompido (descarta entradas inválidas e retorna estado inicial válido sem lançar exceções).
 
@@ -73,19 +74,25 @@ Para migração entre navegadores, a aba **Relatórios** (área de dados) oferec
 ```json
 {
   "app": "gestor-cartoes-rateio",
-  "backupVersion": 1,
-  "exportedAt": "2026-12-18T13:46:48.000Z",
+  "backupVersion": 2,
+  "exportedAt": "2026-12-21T10:42:32.000Z",
   "data": {
-    "schemaVersion": 1,
-    "updatedAt": "2026-12-18T13:46:48.000Z",
+    "schemaVersion": 2,
+    "updatedAt": "2026-12-21T10:42:32.000Z",
     "selectedPeriod": { "month": 12, "year": 2026 },
     "cards": [],
-    "people": []
+    "people": [],
+    "purchases": [],
+    "householdBills": [],
+    "paymentStatuses": {}
   }
 }
 ```
 
-- **Validação estrutural na importação**: `parseBackupJson` verifica identificador `app`, `backupVersion`, `schemaVersion`, `selectedPeriod` e a integridade de todos os registros em `cards` e `people`. Arquivos inválidos são rejeitados sem alterar os dados atuais.
+- **Política de compatibilidade (`v1` -> `v2`)**:
+  - **Leitura tolerante**: ao ler o `localStorage` (`parseStorageJson`) ou importar um backup `v1` (`parseBackupJson`), o campo `householdBills` é tratado como opcional (`[]` quando ausente), preservando integralmente `cards`, `people`, `purchases` e `paymentStatuses`.
+  - **Migração automática**: backups `v1` e dados locais `v1` são migrados automaticamente para `schemaVersion: 2` na leitura/importação; novas exportações sempre gravam no formato atual (`backupVersion: 2`, `schemaVersion: 2`).
+- **Validação estrutural na importação**: `parseBackupJson` verifica identificador `app`, `backupVersion` (`1` ou `2`), `schemaVersion` (`1` ou `2`), `selectedPeriod` e a integridade de todos os registros. Arquivos inválidos são rejeitados sem alterar os dados atuais.
 - **Confirmação explícita**: antes de sobrescrever o `localStorage`, a interface exibe um resumo do backup (versão, data de exportação, quantidade de cartões e pessoas) e exige confirmação do usuário.
 
 ## Regras de Segurança (Sem Dados Sensíveis de Cartão)

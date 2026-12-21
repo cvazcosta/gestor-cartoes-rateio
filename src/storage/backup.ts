@@ -1,14 +1,23 @@
 import {
   CURRENT_SCHEMA_VERSION,
   sanitizeCard,
+  sanitizeHouseholdBill,
   sanitizePaymentStatuses,
   sanitizePerson,
   sanitizePurchase,
 } from './localStorage';
-import type { AppStorageData, Card, MonthYear, Person, Purchase } from '../types';
+import type {
+  AppStorageData,
+  Card,
+  HouseholdBill,
+  MonthYear,
+  Person,
+  Purchase,
+} from '../types';
 
 export const BACKUP_APP_ID = 'gestor-cartoes-rateio';
-export const CURRENT_BACKUP_VERSION = 1;
+export const CURRENT_BACKUP_VERSION = 2;
+const SUPPORTED_VERSIONS = new Set([1, 2]);
 
 export interface BackupFilePayload {
   app: typeof BACKUP_APP_ID;
@@ -55,6 +64,7 @@ export function createBackupPayload(
       people: data.people,
       cards: data.cards,
       purchases: data.purchases,
+      householdBills: data.householdBills,
       paymentStatuses: data.paymentStatuses,
     },
   };
@@ -118,7 +128,7 @@ export function parseBackupJson(raw: string): BackupParseResult {
   if (
     typeof root.backupVersion !== 'number' ||
     !Number.isInteger(root.backupVersion) ||
-    root.backupVersion !== CURRENT_BACKUP_VERSION
+    !SUPPORTED_VERSIONS.has(root.backupVersion)
   ) {
     return {
       ok: false,
@@ -145,7 +155,7 @@ export function parseBackupJson(raw: string): BackupParseResult {
   if (
     typeof dataRecord.schemaVersion !== 'number' ||
     !Number.isInteger(dataRecord.schemaVersion) ||
-    dataRecord.schemaVersion !== CURRENT_SCHEMA_VERSION
+    !SUPPORTED_VERSIONS.has(dataRecord.schemaVersion)
   ) {
     return {
       ok: false,
@@ -211,6 +221,26 @@ export function parseBackupJson(raw: string): BackupParseResult {
     }
   }
 
+  const householdBills: HouseholdBill[] = [];
+  if (dataRecord.householdBills !== undefined) {
+    if (!Array.isArray(dataRecord.householdBills)) {
+      return {
+        ok: false,
+        error: 'Lista "householdBills" inválida no backup.',
+      };
+    }
+    for (let i = 0; i < dataRecord.householdBills.length; i += 1) {
+      const bill = sanitizeHouseholdBill(dataRecord.householdBills[i]);
+      if (!bill) {
+        return {
+          ok: false,
+          error: `Registro de conta da casa inválido na posição ${i + 1} do backup.`,
+        };
+      }
+      householdBills.push(bill);
+    }
+  }
+
   const paymentStatuses = sanitizePaymentStatuses(dataRecord.paymentStatuses);
 
   const updatedAt =
@@ -231,6 +261,7 @@ export function parseBackupJson(raw: string): BackupParseResult {
         cards,
         people,
         purchases,
+        householdBills,
         paymentStatuses,
       },
     },

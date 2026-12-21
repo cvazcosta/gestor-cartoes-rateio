@@ -2,6 +2,7 @@ import { getCurrentMonthYear } from '../domain/date';
 import type {
   AppStorageData,
   Card,
+  HouseholdBill,
   MonthYear,
   PaymentStatus,
   Person,
@@ -9,7 +10,7 @@ import type {
 } from '../types';
 
 export const STORAGE_KEY = 'gestor-cartoes-rateio:v1';
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 type ReadableStorage = Pick<Storage, 'getItem'>;
 type WritableStorage = Pick<Storage, 'setItem'>;
@@ -24,6 +25,7 @@ export function createInitialStorageData(
     people: [],
     cards: [],
     purchases: [],
+    householdBills: [],
     paymentStatuses: {},
   };
 }
@@ -135,6 +137,42 @@ export function sanitizePurchase(value: unknown): Purchase | null {
   };
 }
 
+const MONTH_KEY_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+export function sanitizeHouseholdBill(value: unknown): HouseholdBill | null {
+  if (!value || typeof value !== 'object') return null;
+  const candidate = value as Record<string, unknown>;
+
+  if (typeof candidate.id !== 'string' || !candidate.id.trim()) return null;
+  if (typeof candidate.description !== 'string' || !candidate.description.trim()) {
+    return null;
+  }
+  if (!isValidDay(candidate.dueDay)) return null;
+  if (
+    typeof candidate.amount !== 'number' ||
+    !Number.isFinite(candidate.amount) ||
+    candidate.amount <= 0
+  ) {
+    return null;
+  }
+  if (typeof candidate.personId !== 'string' || !candidate.personId.trim()) return null;
+  if (
+    typeof candidate.monthKey !== 'string' ||
+    !MONTH_KEY_REGEX.test(candidate.monthKey.trim())
+  ) {
+    return null;
+  }
+
+  return {
+    id: candidate.id.trim(),
+    description: candidate.description.trim(),
+    dueDay: candidate.dueDay,
+    amount: Math.round(candidate.amount * 100) / 100,
+    personId: candidate.personId.trim(),
+    monthKey: candidate.monthKey.trim(),
+  };
+}
+
 const PAYMENT_STATUS_KEY_REGEX = /^\d{4}-(0[1-9]|1[0-2]):.+$/;
 
 export function buildPaymentStatusKey(period: MonthYear, personId: string): string {
@@ -195,13 +233,16 @@ export function parseStorageJson(raw: string | null): AppStorageData {
           .filter((purchase): purchase is Purchase => purchase !== null)
       : [];
 
+    const householdBills = Array.isArray(record.householdBills)
+      ? record.householdBills
+          .map(sanitizeHouseholdBill)
+          .filter((bill): bill is HouseholdBill => bill !== null)
+      : [];
+
     const paymentStatuses = sanitizePaymentStatuses(record.paymentStatuses);
 
     return {
-      schemaVersion:
-        typeof record.schemaVersion === 'number' && Number.isInteger(record.schemaVersion)
-          ? record.schemaVersion
-          : fallback.schemaVersion,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       updatedAt:
         typeof record.updatedAt === 'string' ? record.updatedAt : fallback.updatedAt,
       selectedPeriod: isValidMonthYear(record.selectedPeriod)
@@ -210,6 +251,7 @@ export function parseStorageJson(raw: string | null): AppStorageData {
       people,
       cards,
       purchases,
+      householdBills,
       paymentStatuses,
     };
   } catch {
@@ -437,6 +479,57 @@ export function togglePersonPaymentStatusInData(
       ...data.paymentStatuses,
       [key]: next,
     },
+  };
+}
+
+export function addHouseholdBillToData(
+  data: AppStorageData,
+  input: Omit<HouseholdBill, 'id'>,
+  id: string = generateEntityId(),
+): AppStorageData {
+  const nextBill: HouseholdBill = {
+    id,
+    description: input.description.trim(),
+    dueDay: input.dueDay,
+    amount: Math.round(input.amount * 100) / 100,
+    personId: input.personId,
+    monthKey: input.monthKey,
+  };
+
+  return {
+    ...data,
+    householdBills: [...data.householdBills, nextBill],
+  };
+}
+
+export function updateHouseholdBillInData(
+  data: AppStorageData,
+  updated: HouseholdBill,
+): AppStorageData {
+  const normalized: HouseholdBill = {
+    id: updated.id,
+    description: updated.description.trim(),
+    dueDay: updated.dueDay,
+    amount: Math.round(updated.amount * 100) / 100,
+    personId: updated.personId,
+    monthKey: updated.monthKey,
+  };
+
+  return {
+    ...data,
+    householdBills: data.householdBills.map((bill) =>
+      bill.id === normalized.id ? normalized : bill,
+    ),
+  };
+}
+
+export function removeHouseholdBillFromData(
+  data: AppStorageData,
+  billId: string,
+): AppStorageData {
+  return {
+    ...data,
+    householdBills: data.householdBills.filter((bill) => bill.id !== billId),
   };
 }
 
