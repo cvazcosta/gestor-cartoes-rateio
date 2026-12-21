@@ -39,7 +39,9 @@ src/
 
 - **`Card`**: `{ id, apelido, titular?, diaFechamento, diaVencimento }` — apenas metadados operacionais não sensíveis, com `diaFechamento` e `diaVencimento` inteiros entre `1` e `31`.
 - **`Person`**: `{ id, nome }` — participante do rateio familiar.
-- **Repositório `localStorage` (`src/storage/localStorage.ts`)**: funções puras e imutáveis para leitura, sanitização e CRUD (`parseStorageJson`, `loadStorageData`, `saveStorageData`, `addCardToData`, `updateCardInData`, `removeCardFromData`, `addPersonToData`, `updatePersonInData`, `removePersonFromData`), com tratamento seguro de JSON corrompido (descarta entradas inválidas e retorna estado inicial válido sem lançar exceções).
+- **`Purchase`**: `{ id, descricao, cardId, personId, dataCompra, valorTotal, parcelas }` — compra vinculada a um cartão e a uma pessoa (`parcelas = 1` para à vista).
+- **`PaymentStatus` (`paymentStatuses`)**: mapa indexado pela chave `"YYYY-MM:personId"` com valores `'pago' | 'pendente'` (padrão `'pendente'`), persistido em `localStorage` para controle mensal de quitação por pessoa.
+- **Repositório `localStorage` (`src/storage/localStorage.ts`)**: funções puras e imutáveis para leitura, sanitização, CRUD e alternância de status de pagamento (`parseStorageJson`, `loadStorageData`, `saveStorageData`, `togglePersonPaymentStatusInData`, etc.), com tratamento seguro de JSON corrompido (descarta entradas inválidas e retorna estado inicial válido sem lançar exceções).
 
 ### Regras de Parcelamento e Competência (`src/domain/installments.ts`)
 

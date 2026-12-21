@@ -15,6 +15,7 @@ import {
   removePersonFromData,
   removePurchaseFromData,
   saveStorageData,
+  togglePersonPaymentStatusInData,
   updateCardInData,
   updatePersonInData,
   updatePurchaseInData,
@@ -79,6 +80,12 @@ export function App() {
     setStorageData((prev) => removePurchaseFromData(prev, purchaseId));
   };
 
+  const handleTogglePersonPaymentStatus = (personId: string) => {
+    setStorageData((prev) =>
+      togglePersonPaymentStatusInData(prev, prev.selectedPeriod, personId),
+    );
+  };
+
   const handleImportData = (nextData: AppStorageData) => {
     setStorageData(nextData);
   };
@@ -96,6 +103,8 @@ export function App() {
           purchases={storageData.purchases}
           cards={storageData.cards}
           people={storageData.people}
+          paymentStatuses={storageData.paymentStatuses}
+          onTogglePersonPaymentStatus={handleTogglePersonPaymentStatus}
         />
       )}
       {activeTab === 'transactions' && (

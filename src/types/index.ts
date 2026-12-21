@@ -46,6 +46,8 @@ export interface Purchase {
   parcelas: number;
 }
 
+export type PaymentStatus = 'pago' | 'pendente';
+
 /**
  * Estrutura base do documento persistido em localStorage / JSON.
  */
@@ -56,4 +58,6 @@ export interface AppStorageData {
   people: Person[];
   cards: Card[];
   purchases: Purchase[];
+  /** Status de pagamento por competência e pessoa, chave "YYYY-MM:personId" */
+  paymentStatuses: Record<string, PaymentStatus>;
 }

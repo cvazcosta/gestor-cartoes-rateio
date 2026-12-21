@@ -1,5 +1,12 @@
 import { getCurrentMonthYear } from '../domain/date';
-import type { AppStorageData, Card, MonthYear, Person, Purchase } from '../types';
+import type {
+  AppStorageData,
+  Card,
+  MonthYear,
+  PaymentStatus,
+  Person,
+  Purchase,
+} from '../types';
 
 export const STORAGE_KEY = 'gestor-cartoes-rateio:v1';
 export const CURRENT_SCHEMA_VERSION = 1;
@@ -17,6 +24,7 @@ export function createInitialStorageData(
     people: [],
     cards: [],
     purchases: [],
+    paymentStatuses: {},
   };
 }
 
@@ -127,6 +135,33 @@ export function sanitizePurchase(value: unknown): Purchase | null {
   };
 }
 
+const PAYMENT_STATUS_KEY_REGEX = /^\d{4}-(0[1-9]|1[0-2]):.+$/;
+
+export function buildPaymentStatusKey(period: MonthYear, personId: string): string {
+  const mm = String(period.month).padStart(2, '0');
+  return `${period.year}-${mm}:${personId}`;
+}
+
+export function sanitizePaymentStatuses(
+  value: unknown,
+): Record<string, PaymentStatus> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return {};
+  }
+
+  const sanitized: Record<string, PaymentStatus> = {};
+  for (const [key, status] of Object.entries(value as Record<string, unknown>)) {
+    if (
+      PAYMENT_STATUS_KEY_REGEX.test(key) &&
+      (status === 'pago' || status === 'pendente')
+    ) {
+      sanitized[key] = status;
+    }
+  }
+
+  return sanitized;
+}
+
 /**
  * Faz o parse seguro de uma string JSON do localStorage.
  * Em caso de JSON corrompido ou formato inválido, retorna o estado inicial seguro
@@ -160,6 +195,8 @@ export function parseStorageJson(raw: string | null): AppStorageData {
           .filter((purchase): purchase is Purchase => purchase !== null)
       : [];
 
+    const paymentStatuses = sanitizePaymentStatuses(record.paymentStatuses);
+
     return {
       schemaVersion:
         typeof record.schemaVersion === 'number' && Number.isInteger(record.schemaVersion)
@@ -173,6 +210,7 @@ export function parseStorageJson(raw: string | null): AppStorageData {
       people,
       cards,
       purchases,
+      paymentStatuses,
     };
   } catch {
     return fallback;
@@ -372,6 +410,33 @@ export function removePurchaseFromData(
   return {
     ...data,
     purchases: data.purchases.filter((purchase) => purchase.id !== purchaseId),
+  };
+}
+
+export function getPersonPaymentStatus(
+  paymentStatuses: Readonly<Record<string, PaymentStatus>>,
+  period: MonthYear,
+  personId: string,
+): PaymentStatus {
+  const key = buildPaymentStatusKey(period, personId);
+  return paymentStatuses[key] ?? 'pendente';
+}
+
+export function togglePersonPaymentStatusInData(
+  data: AppStorageData,
+  period: MonthYear,
+  personId: string,
+): AppStorageData {
+  const key = buildPaymentStatusKey(period, personId);
+  const current = data.paymentStatuses[key] ?? 'pendente';
+  const next: PaymentStatus = current === 'pago' ? 'pendente' : 'pago';
+
+  return {
+    ...data,
+    paymentStatuses: {
+      ...data.paymentStatuses,
+      [key]: next,
+    },
   };
 }
 

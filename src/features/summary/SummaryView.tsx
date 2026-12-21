@@ -4,13 +4,16 @@ import {
   formatCurrencyBRL,
   formatMonthYear,
 } from '../../domain';
-import type { Card, MonthYear, Person, Purchase } from '../../types';
+import { getPersonPaymentStatus } from '../../storage';
+import type { Card, MonthYear, PaymentStatus, Person, Purchase } from '../../types';
 
 interface SummaryViewProps {
   selectedPeriod: MonthYear;
   purchases: Purchase[];
   cards: Card[];
   people: Person[];
+  paymentStatuses: Record<string, PaymentStatus>;
+  onTogglePersonPaymentStatus: (personId: string) => void;
 }
 
 export function SummaryView({
@@ -18,6 +21,8 @@ export function SummaryView({
   purchases,
   cards,
   people,
+  paymentStatuses,
+  onTogglePersonPaymentStatus,
 }: SummaryViewProps) {
   const periodLabel = formatMonthYear(selectedPeriod);
   const breakdown = consolidateMonthBreakdown({
@@ -141,54 +146,78 @@ export function SummaryView({
           </SectionCard>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {breakdown.byPerson.map((person) => (
-              <SectionCard
-                key={person.personId}
-                title={person.nome}
-                badge={{
-                  label: `${person.quantidadeLancamentos} ${
-                    person.quantidadeLancamentos === 1 ? 'parcela' : 'parcelas'
-                  }`,
-                  tone: person.totalGeral > 0 ? 'success' : 'neutral',
-                }}
-              >
-                <div className="space-y-4">
-                  <div className="flex items-baseline justify-between border-b border-slate-100 pb-3">
-                    <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                      Total geral
-                    </span>
-                    <span className="text-2xl font-semibold tabular-nums text-indigo-600">
-                      {formatCurrencyBRL(person.totalGeral)}
-                    </span>
-                  </div>
+            {breakdown.byPerson.map((person) => {
+              const status = getPersonPaymentStatus(
+                paymentStatuses,
+                selectedPeriod,
+                person.personId,
+              );
+              const isPaid = status === 'pago';
 
-                  {person.porCartao.length === 0 ? (
-                    <p className="text-sm text-slate-500">
-                      Sem lançamentos em {periodLabel}.
-                    </p>
-                  ) : (
-                    <ul className="space-y-2">
-                      {person.porCartao.map((cardItem) => (
-                        <li
-                          key={cardItem.cardId}
-                          className="flex items-center justify-between gap-2 text-sm"
-                        >
-                          <span className="truncate text-slate-700">
-                            {cardItem.apelido}
-                            <span className="ml-1.5 text-xs tabular-nums text-slate-400">
-                              ({cardItem.quantidadeLancamentos})
+              return (
+                <SectionCard
+                  key={person.personId}
+                  title={person.nome}
+                  description={`${person.quantidadeLancamentos} ${
+                    person.quantidadeLancamentos === 1 ? 'parcela' : 'parcelas'
+                  } no período`}
+                  badge={{
+                    label: isPaid ? 'Pago' : 'Pendente',
+                    tone: isPaid ? 'success' : 'warning',
+                  }}
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-baseline justify-between border-b border-slate-100 pb-3">
+                      <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                        Total geral
+                      </span>
+                      <span className="text-2xl font-semibold tabular-nums text-indigo-600">
+                        {formatCurrencyBRL(person.totalGeral)}
+                      </span>
+                    </div>
+
+                    {person.porCartao.length === 0 ? (
+                      <p className="text-sm text-slate-500">
+                        Sem lançamentos em {periodLabel}.
+                      </p>
+                    ) : (
+                      <ul className="space-y-2">
+                        {person.porCartao.map((cardItem) => (
+                          <li
+                            key={cardItem.cardId}
+                            className="flex items-center justify-between gap-2 text-sm"
+                          >
+                            <span className="truncate text-slate-700">
+                              {cardItem.apelido}
+                              <span className="ml-1.5 text-xs tabular-nums text-slate-400">
+                                ({cardItem.quantidadeLancamentos})
+                              </span>
                             </span>
-                          </span>
-                          <span className="font-medium tabular-nums text-slate-900">
-                            {formatCurrencyBRL(cardItem.subtotal)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </SectionCard>
-            ))}
+                            <span className="font-medium tabular-nums text-slate-900">
+                              {formatCurrencyBRL(cardItem.subtotal)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    <div className="flex items-center justify-end border-t border-slate-100 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => onTogglePersonPaymentStatus(person.personId)}
+                        className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-600 ${
+                          isPaid
+                            ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                            : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                        }`}
+                      >
+                        {isPaid ? 'Marcar como pendente' : 'Marcar como pago'}
+                      </button>
+                    </div>
+                  </div>
+                </SectionCard>
+              );
+            })}
           </div>
         )}
       </section>

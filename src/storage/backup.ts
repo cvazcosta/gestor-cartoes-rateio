@@ -1,6 +1,7 @@
 import {
   CURRENT_SCHEMA_VERSION,
   sanitizeCard,
+  sanitizePaymentStatuses,
   sanitizePerson,
   sanitizePurchase,
 } from './localStorage';
@@ -54,6 +55,7 @@ export function createBackupPayload(
       people: data.people,
       cards: data.cards,
       purchases: data.purchases,
+      paymentStatuses: data.paymentStatuses,
     },
   };
 }
@@ -209,6 +211,8 @@ export function parseBackupJson(raw: string): BackupParseResult {
     }
   }
 
+  const paymentStatuses = sanitizePaymentStatuses(dataRecord.paymentStatuses);
+
   const updatedAt =
     typeof dataRecord.updatedAt === 'string' && dataRecord.updatedAt.trim()
       ? dataRecord.updatedAt
@@ -227,6 +231,7 @@ export function parseBackupJson(raw: string): BackupParseResult {
         cards,
         people,
         purchases,
+        paymentStatuses,
       },
     },
   };
