@@ -5,6 +5,7 @@ import { MonthYearSelector } from './MonthYearSelector';
 export const APP_TABS: readonly TabDefinition[] = [
   { id: 'summary', label: 'Resumo do Mês' },
   { id: 'transactions', label: 'Lançamentos' },
+  { id: 'household-bills', label: 'Contas da Casa' },
   { id: 'cards-people', label: 'Cartões & Pessoas' },
   { id: 'reports', label: 'Relatórios' },
 ] as const;

@@ -1,4 +1,9 @@
-export type TabId = 'summary' | 'transactions' | 'cards-people' | 'reports';
+export type TabId =
+  | 'summary'
+  | 'transactions'
+  | 'household-bills'
+  | 'cards-people'
+  | 'reports';
 
 export interface TabDefinition {
   id: TabId;
@@ -49,6 +54,20 @@ export interface Purchase {
 export type PaymentStatus = 'pago' | 'pendente';
 
 /**
+ * Conta da casa vinculada a uma competência mensal e a uma pessoa do rateio.
+ */
+export interface HouseholdBill {
+  id: string;
+  description: string;
+  /** Dia de vencimento da conta (1 a 31) */
+  dueDay: number;
+  amount: number;
+  personId: string;
+  /** Competência no formato "YYYY-MM" */
+  monthKey: string;
+}
+
+/**
  * Estrutura base do documento persistido em localStorage / JSON.
  */
 export interface AppStorageData {
@@ -58,6 +77,7 @@ export interface AppStorageData {
   people: Person[];
   cards: Card[];
   purchases: Purchase[];
+  householdBills: HouseholdBill[];
   /** Status de pagamento por competência e pessoa, chave "YYYY-MM:personId" */
   paymentStatuses: Record<string, PaymentStatus>;
 }

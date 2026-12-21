@@ -385,66 +385,149 @@ export function ReportsView({ storageData, onImportData }: ReportsViewProps) {
                   <p className="mt-1 text-xl font-semibold tabular-nums text-slate-900">
                     Total: {formatCurrencyBRL(section.totalCents / 100)}
                   </p>
+                  <p className="text-xs tabular-nums text-slate-600">
+                    Cartões: {formatCurrencyBRL(section.cardsSubtotalCents / 100)} · Contas:{' '}
+                    {formatCurrencyBRL(section.householdBillsSubtotalCents / 100)}
+                  </p>
                 </div>
               </div>
 
-              {section.cards.length === 0 ? (
+              {section.cards.length === 0 && section.householdBills.length === 0 ? (
                 <p className="text-sm text-slate-600">
                   Sem lançamentos em {periodLabel}.
                 </p>
               ) : (
-                <div className="space-y-4">
-                  {section.cards.map((card) => (
-                    <div
-                      key={card.cardId}
-                      className="print-card-block rounded-lg border border-slate-300 p-4"
-                    >
-                      <div className="mb-2 flex items-baseline justify-between border-b border-slate-200 pb-2">
-                        <h2 className="text-sm font-semibold text-slate-900">
-                          {card.apelido}
-                        </h2>
-                        <span className="text-xs tabular-nums text-slate-600">
-                          Vencimento: {card.dueDateLabel}
-                        </span>
-                      </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="space-y-3">
+                    <div className="flex items-baseline justify-between">
+                      <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+                        Cartões
+                      </h2>
+                      <span className="text-xs font-semibold tabular-nums text-slate-900">
+                        Subtotal: {formatCurrencyBRL(section.cardsSubtotalCents / 100)}
+                      </span>
+                    </div>
 
-                      <table className="w-full text-left text-xs">
-                        <thead>
-                          <tr className="border-b border-slate-200 text-slate-500">
-                            <th className="py-1.5 font-medium">Descrição</th>
-                            <th className="py-1.5 font-medium">Parcela</th>
-                            <th className="py-1.5 text-right font-medium">Valor</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {card.items.map((item) => (
-                            <tr key={item.id}>
-                              <td className="py-1.5 text-slate-900">{item.descricao}</td>
-                              <td className="py-1.5 tabular-nums text-slate-600">
-                                {item.installmentLabel}
+                    {section.cards.length === 0 ? (
+                      <p className="rounded-lg border border-slate-200 p-3 text-xs text-slate-500">
+                        Sem lançamentos de cartão em {periodLabel}.
+                      </p>
+                    ) : (
+                      section.cards.map((card) => (
+                        <div
+                          key={card.cardId}
+                          className="print-card-block rounded-lg border border-slate-300 p-4"
+                        >
+                          <div className="mb-2 flex items-baseline justify-between border-b border-slate-200 pb-2">
+                            <h3 className="text-sm font-semibold text-slate-900">
+                              {card.apelido}
+                            </h3>
+                            <span className="text-xs tabular-nums text-slate-600">
+                              Vencimento: {card.dueDateLabel}
+                            </span>
+                          </div>
+
+                          <table className="w-full text-left text-xs">
+                            <thead>
+                              <tr className="border-b border-slate-200 text-slate-500">
+                                <th className="py-1.5 font-medium">Descrição</th>
+                                <th className="py-1.5 font-medium">Parcela</th>
+                                <th className="py-1.5 text-right font-medium">Valor</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {card.items.map((item) => (
+                                <tr key={item.id}>
+                                  <td className="py-1.5 text-slate-900">
+                                    {item.descricao}
+                                  </td>
+                                  <td className="py-1.5 tabular-nums text-slate-600">
+                                    {item.installmentLabel}
+                                  </td>
+                                  <td className="py-1.5 text-right font-medium tabular-nums text-slate-900">
+                                    {formatCurrencyBRL(item.valorParcela)}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                            <tfoot>
+                              <tr className="border-t border-slate-200">
+                                <td
+                                  colSpan={2}
+                                  className="pt-2 text-xs font-semibold text-slate-700"
+                                >
+                                  Subtotal {card.apelido}
+                                </td>
+                                <td className="pt-2 text-right text-xs font-semibold tabular-nums text-slate-900">
+                                  {formatCurrencyBRL(card.subtotalCents / 100)}
+                                </td>
+                              </tr>
+                            </tfoot>
+                          </table>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="flex items-baseline justify-between">
+                      <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+                        Contas da Casa
+                      </h2>
+                      <span className="text-xs font-semibold tabular-nums text-slate-900">
+                        Subtotal:{' '}
+                        {formatCurrencyBRL(section.householdBillsSubtotalCents / 100)}
+                      </span>
+                    </div>
+
+                    {section.householdBills.length === 0 ? (
+                      <p className="rounded-lg border border-slate-200 p-3 text-xs text-slate-500">
+                        Sem contas da casa em {periodLabel}.
+                      </p>
+                    ) : (
+                      <div className="print-card-block rounded-lg border border-slate-300 p-4">
+                        <table className="w-full text-left text-xs">
+                          <thead>
+                            <tr className="border-b border-slate-200 text-slate-500">
+                              <th className="py-1.5 font-medium">Descrição</th>
+                              <th className="py-1.5 font-medium">Vencimento</th>
+                              <th className="py-1.5 text-right font-medium">Valor</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {section.householdBills.map((bill) => (
+                              <tr key={bill.id}>
+                                <td className="py-1.5 text-slate-900">
+                                  {bill.description}
+                                </td>
+                                <td className="py-1.5 tabular-nums text-slate-600">
+                                  {bill.dueDateLabel}
+                                </td>
+                                <td className="py-1.5 text-right font-medium tabular-nums text-slate-900">
+                                  {formatCurrencyBRL(bill.amount)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                          <tfoot>
+                            <tr className="border-t border-slate-200">
+                              <td
+                                colSpan={2}
+                                className="pt-2 text-xs font-semibold text-slate-700"
+                              >
+                                Subtotal Contas da Casa
                               </td>
-                              <td className="py-1.5 text-right font-medium tabular-nums text-slate-900">
-                                {formatCurrencyBRL(item.valorParcela)}
+                              <td className="pt-2 text-right text-xs font-semibold tabular-nums text-slate-900">
+                                {formatCurrencyBRL(
+                                  section.householdBillsSubtotalCents / 100,
+                                )}
                               </td>
                             </tr>
-                          ))}
-                        </tbody>
-                        <tfoot>
-                          <tr className="border-t border-slate-200">
-                            <td
-                              colSpan={2}
-                              className="pt-2 text-xs font-semibold text-slate-700"
-                            >
-                              Subtotal {card.apelido}
-                            </td>
-                            <td className="pt-2 text-right text-xs font-semibold tabular-nums text-slate-900">
-                              {formatCurrencyBRL(card.subtotalCents / 100)}
-                            </td>
-                          </tr>
-                        </tfoot>
-                      </table>
-                    </div>
-                  ))}
+                          </tfoot>
+                        </table>
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </article>

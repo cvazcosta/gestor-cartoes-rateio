@@ -2,27 +2,32 @@ import { useEffect, useState } from 'react';
 import { AppShell } from './components';
 import {
   CardsPeopleView,
+  HouseholdBillsView,
   ReportsView,
   SummaryView,
   TransactionsView,
 } from './features';
 import {
   addCardToData,
+  addHouseholdBillToData,
   addPersonToData,
   addPurchaseToData,
   loadStorageData,
   removeCardFromData,
+  removeHouseholdBillFromData,
   removePersonFromData,
   removePurchaseFromData,
   saveStorageData,
   togglePersonPaymentStatusInData,
   updateCardInData,
+  updateHouseholdBillInData,
   updatePersonInData,
   updatePurchaseInData,
 } from './storage';
 import type {
   AppStorageData,
   Card,
+  HouseholdBill,
   MonthYear,
   Person,
   Purchase,
@@ -80,6 +85,18 @@ export function App() {
     setStorageData((prev) => removePurchaseFromData(prev, purchaseId));
   };
 
+  const handleAddHouseholdBill = (input: Omit<HouseholdBill, 'id'>) => {
+    setStorageData((prev) => addHouseholdBillToData(prev, input));
+  };
+
+  const handleUpdateHouseholdBill = (bill: HouseholdBill) => {
+    setStorageData((prev) => updateHouseholdBillInData(prev, bill));
+  };
+
+  const handleDeleteHouseholdBill = (billId: string) => {
+    setStorageData((prev) => removeHouseholdBillFromData(prev, billId));
+  };
+
   const handleTogglePersonPaymentStatus = (personId: string) => {
     setStorageData((prev) =>
       togglePersonPaymentStatusInData(prev, prev.selectedPeriod, personId),
@@ -101,6 +118,7 @@ export function App() {
         <SummaryView
           selectedPeriod={storageData.selectedPeriod}
           purchases={storageData.purchases}
+          householdBills={storageData.householdBills}
           cards={storageData.cards}
           people={storageData.people}
           paymentStatuses={storageData.paymentStatuses}
@@ -116,6 +134,16 @@ export function App() {
           onAddPurchase={handleAddPurchase}
           onUpdatePurchase={handleUpdatePurchase}
           onDeletePurchase={handleDeletePurchase}
+        />
+      )}
+      {activeTab === 'household-bills' && (
+        <HouseholdBillsView
+          selectedPeriod={storageData.selectedPeriod}
+          householdBills={storageData.householdBills}
+          people={storageData.people}
+          onAddBill={handleAddHouseholdBill}
+          onUpdateBill={handleUpdateHouseholdBill}
+          onDeleteBill={handleDeleteHouseholdBill}
         />
       )}
       {activeTab === 'cards-people' && (
